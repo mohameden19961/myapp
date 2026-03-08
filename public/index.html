@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Abdy Medical System</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; padding: 20px; display: flex; justify-content: center; }
+        .card { background: white; padding: 25px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); width: 100%; max-width: 450px; }
+        h2 { color: #2c3e50; text-align: center; margin-bottom: 20px; border-bottom: 3px solid #3498db; padding-bottom: 10px; }
+        input, textarea { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; background: #3498db; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        button:hover { background: #2980b9; }
+        #listePatients { margin-top: 25px; }
+        .patient { background: #f9f9f9; padding: 15px; border-left: 5px solid #2ecc71; margin-bottom: 10px; border-radius: 5px; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>🏥 Gestion Médicale</h2>
+    <input type="text" id="nom" placeholder="Nom du patient">
+    <textarea id="diag" placeholder="Diagnostic / Ordonnance"></textarea>
+    <button id="btnSauvegarder">Enregistrer le Dossier</button>
+
+    <div id="listePatients"></div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+  import { getFirestore, collection, addDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+  // Configuration simplifiée pour le Hosting
+  const firebaseConfig = { projectId: "medical-app-abdy-3" };
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  // Enregistrement
+  document.getElementById('btnSauvegarder').onclick = async () => {
+    const nom = document.getElementById('nom').value;
+    const diag = document.getElementById('diag').value;
+    if (nom && diag) {
+      await addDoc(collection(db, "consultations"), {
+        patient: nom,
+        note: diag,
+        timestamp: new Date()
+      });
+      document.getElementById('nom').value = '';
+      document.getElementById('diag').value = '';
+    }
+  };
+
+  // Lecture en temps réel
+  const q = query(collection(db, "consultations"), orderBy("timestamp", "desc"));
+  onSnapshot(q, (snapshot) => {
+    const conteneur = document.getElementById('listePatients');
+    conteneur.innerHTML = '';
+    snapshot.forEach((doc) => {
+      const data = doc.data();
+      conteneur.innerHTML += `
+        <div class="patient">
+            <strong>👤 ${data.patient}</strong><br>
+            <small>📝 ${data.note}</small>
+        </div>`;
+    });
+  });
+</script>
+</body>
+</html>
